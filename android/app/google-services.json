@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "637681203989",
+    "project_id": "tracking-money-ca268",
+    "storage_bucket": "tracking-money-ca268.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:637681203989:android:42bb8dc326043dd00a871c",
+        "android_client_info": {
+          "package_name": "com.trackingmoney.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDh4VGsqySDVioUsl02vE9nBI4lcUatk94"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

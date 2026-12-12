@@ -1,0 +1,49 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Strict per-user isolation: users can only read/write their own subcollections
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /transactions/{transactionId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.id == transactionId
+          && request.resource.data.userId == uid
+          && request.resource.data.amount is int
+          && request.resource.data.amount > 0
+          && request.resource.data.type in ['income', 'expense']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.version is int
+          && request.resource.data.version >= 1;
+        allow delete: if false; // Use soft-delete tombstones (deletedAt) to prevent resurrection
+      }
+
+      match /categories/{categoryId} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null
+          && request.auth.uid == uid
+          && request.resource.data.id == categoryId
+          && request.resource.data.userId == uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.type in ['income', 'expense']
+          && request.resource.data.version is int
+          && request.resource.data.version >= 1;
+        allow delete: if false; // Use soft-delete tombstones
+      }
+
+      match /settings/{documentId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+}
