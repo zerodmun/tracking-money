@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/icon_registry.dart';
@@ -62,6 +63,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final cs = Theme.of(context).colorScheme;
     final appColors = context.appColors;
     final catCtrl = context.watch<CategoryController>();
@@ -82,11 +84,11 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Transaksi' : 'Tambah Transaksi'),
+        title: Text(_isEditing ? s.editTransaction : s.addTransaction),
         actions: [
           if (_isEditing)
             IconButton(
-              tooltip: 'Hapus transaksi',
+              tooltip: s.deleteTransactionTooltip,
               icon: Icon(Icons.delete_outline_rounded, color: cs.error),
               onPressed: _isSaving ? null : _confirmDelete,
             ),
@@ -104,16 +106,16 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                 selectedBackgroundColor: activeTypeColor,
                 selectedForegroundColor: Colors.white,
               ),
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: TransactionType.expense,
-                  label: Text('Pengeluaran'),
-                  icon: Icon(Icons.arrow_upward_rounded),
+                  label: Text(s.expense),
+                  icon: const Icon(Icons.arrow_upward_rounded),
                 ),
                 ButtonSegment(
                   value: TransactionType.income,
-                  label: Text('Pemasukan'),
-                  icon: Icon(Icons.arrow_downward_rounded),
+                  label: Text(s.income),
+                  icon: const Icon(Icons.arrow_downward_rounded),
                 ),
               ],
               selected: {_type},
@@ -140,18 +142,18 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                         ? appColors.income
                         : appColors.expense,
                   ),
-              decoration: const InputDecoration(
-                labelText: 'Nominal (IDR)',
+              decoration: InputDecoration(
+                labelText: s.amountIdrLabel,
                 prefixText: 'Rp ',
                 hintText: '0',
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Nominal wajib diisi';
+                  return s.amountRequired;
                 }
                 final parsed = CurrencyFormatter.parseIdrString(value);
                 if (parsed == null || parsed <= 0) {
-                  return 'Nominal harus lebih besar dari Rp 0';
+                  return s.amountMustBePositive;
                 }
                 return null;
               },
@@ -162,14 +164,14 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
             TextFormField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Deskripsi / Keterangan',
-                hintText: 'Contoh: Makan siang, Gaji bulanan, Bensin',
-                prefixIcon: Icon(Icons.edit_note_rounded),
+              decoration: InputDecoration(
+                labelText: s.descriptionLabel,
+                hintText: s.descriptionHint,
+                prefixIcon: const Icon(Icons.edit_note_rounded),
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'Deskripsi transaksi wajib diisi';
+                  return s.descriptionRequired;
                 }
                 return null;
               },
@@ -181,13 +183,13 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
               borderRadius: BorderRadius.circular(14),
               onTap: _pickDate,
               child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Tanggal Transaksi',
-                  prefixIcon: Icon(Icons.calendar_today_rounded),
-                  suffixIcon: Icon(Icons.chevron_right_rounded),
+                decoration: InputDecoration(
+                  labelText: s.transactionDateLabel,
+                  prefixIcon: const Icon(Icons.calendar_today_rounded),
+                  suffixIcon: const Icon(Icons.chevron_right_rounded),
                 ),
                 child: Text(
-                  AppDateUtils.formatFull(_selectedDate),
+                  AppDateUtils.formatFull(_selectedDate, locale: s.localeTag),
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
@@ -196,13 +198,13 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
 
             // Category Selection
             Text(
-              'Kategori',
+              s.category,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 10),
             if (availableCategories.isEmpty)
               Text(
-                'Belum ada kategori untuk tipe ini.',
+                s.noCategoryForType,
                 style: TextStyle(color: cs.error),
               )
             else
@@ -210,14 +212,14 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                 spacing: 8,
                 runSpacing: 8,
                 children: availableCategories
-                    .map((cat) => _buildCategoryChip(cat, activeTypeColor))
+                    .map((cat) => _buildCategoryChip(cat, activeTypeColor, s))
                     .toList(),
               ),
             const SizedBox(height: 18),
 
             // Payment Method (Optional)
             Text(
-              'Metode Pembayaran (Opsional)',
+              s.paymentMethodOptional,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 8),
@@ -228,7 +230,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                 final selected = _selectedPaymentMethod == method;
                 return ChoiceChip(
                   showCheckmark: false,
-                  label: Text(method),
+                  label: Text(s.localizePaymentMethod(method)),
                   selected: selected,
                   onSelected: (v) {
                     setState(() {
@@ -245,9 +247,9 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
               controller: _notesController,
               maxLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Catatan (Opsional)',
-                hintText: 'Tambahkan detail tambahan jika diperlukan',
+              decoration: InputDecoration(
+                labelText: s.notesOptional,
+                hintText: s.notesHint,
                 alignLabelWithHint: true,
               ),
             ),
@@ -267,7 +269,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
                     )
                   : const Icon(Icons.check_rounded),
               label: Text(
-                _isEditing ? 'Simpan Perubahan' : 'Simpan Transaksi',
+                _isEditing ? s.saveChanges : s.saveTransaction,
               ),
               style: FilledButton.styleFrom(
                 backgroundColor: activeTypeColor,
@@ -284,7 +286,11 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     );
   }
 
-  Widget _buildCategoryChip(CategoryModel cat, Color activeTypeColor) {
+  Widget _buildCategoryChip(
+    CategoryModel cat,
+    Color activeTypeColor,
+    AppStrings s,
+  ) {
     final isSelected = _selectedCategoryId == cat.id;
     final catColor = Color(cat.colorValue);
     return FilterChip(
@@ -297,7 +303,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         color: isSelected ? Colors.white : catColor,
       ),
       label: Text(
-        cat.name,
+        s.localizeCategoryName(cat),
         style: TextStyle(
           color: isSelected
               ? Colors.white
@@ -315,7 +321,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       initialDate: _selectedDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
-      locale: const Locale('id', 'ID'),
+      locale: Localizations.localeOf(context),
     );
     if (picked != null) {
       setState(() => _selectedDate = picked);
@@ -323,10 +329,11 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   }
 
   Future<void> _submit() async {
+    final s = AppStrings.of(context);
     if (!_formKey.currentState!.validate()) return;
     if (_selectedCategoryId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih kategori terlebih dahulu.')),
+        SnackBar(content: Text(s.selectCategoryFirst)),
       );
       return;
     }
@@ -382,7 +389,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan: $e')),
+        SnackBar(content: Text(s.failedToSave(e))),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -390,24 +397,23 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   }
 
   Future<void> _confirmDelete() async {
+    final s = AppStrings.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Transaksi?'),
-        content: const Text(
-          'Transaksi ini akan dihapus dari daftar dan tidak akan muncul lagi setelah sinkronisasi.',
-        ),
+        title: Text(s.deleteTransactionTitle),
+        content: Text(s.deleteTransactionSyncConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(s.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Hapus'),
+            child: Text(s.delete),
           ),
         ],
       ),

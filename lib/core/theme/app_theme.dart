@@ -21,9 +21,13 @@ class DynamicColorService {
 class AppTheme {
   AppTheme._();
 
-  // Light Mode Palette: Airy Cool-White + Vibrant Indigo (#5B5CE6) + Midnight Navy (#141B34)
+  // Light Mode Palette: Airy Cool-White + Vibrant Indigo (#5B5CE6) + Royal Indigo Hero
   static const Color primaryIndigo = Color(0xFF5B5CE6);
   static const Color navyDark = Color(0xFF141B34);
+  static const Color lightHeroStart = Color(0xFF4F46E5);
+  static const Color lightHeroEnd = Color(0xFF6366F1);
+  static const Color lightSettingsCardBg = Color(0xFFF6F7FF);
+  static const Color lightSettingsCardBorder = Color(0xFFE1E5FA);
 
   // Dark Mode Palette (Distinct): Deep Obsidian (#0D1117) + Luminous Teal (#2DD4BF) + Slate (#1B2432)
   static const Color darkAccentTeal = Color(0xFF2DD4BF);
@@ -33,7 +37,34 @@ class AppTheme {
       brightness == Brightness.dark ? darkAccentTeal : primaryIndigo;
 
   static Color brandHero(Brightness brightness) =>
-      brightness == Brightness.dark ? darkHeroSlate : navyDark;
+      brightness == Brightness.dark ? darkHeroSlate : lightHeroStart;
+
+  static BoxDecoration brandHeroDecoration(
+    Brightness brightness, {
+    double borderRadius = 22,
+  }) {
+    if (brightness == Brightness.dark) {
+      return BoxDecoration(
+        color: darkHeroSlate,
+        borderRadius: BorderRadius.circular(borderRadius),
+      );
+    }
+    return BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [lightHeroStart, lightHeroEnd],
+      ),
+      borderRadius: BorderRadius.circular(borderRadius),
+      boxShadow: [
+        BoxShadow(
+          color: lightHeroStart.withValues(alpha: 0.24),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    );
+  }
 
   static ThemeData buildLight({Color? dynamicSeed}) {
     final seed = dynamicSeed ?? primaryIndigo;

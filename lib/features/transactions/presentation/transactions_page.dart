@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/icon_registry.dart';
@@ -46,6 +47,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final txCtrl = context.watch<TransactionController>();
     final catCtrl = context.watch<CategoryController>();
     final appColors = context.appColors;
@@ -55,10 +57,10 @@ class _TransactionsPageState extends State<TransactionsPage> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Transaksi'),
+        title: Text(s.navTransactions),
         actions: [
           IconButton(
-            tooltip: 'Filter & Urutkan',
+            tooltip: s.filterAndSort,
             icon: Badge(
               isLabelVisible: filter.hasActiveFilters,
               child: const Icon(Icons.tune_rounded),
@@ -77,7 +79,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 TextField(
                   controller: _searchController,
                   decoration: InputDecoration(
-                    hintText: 'Cari deskripsi atau catatan...',
+                    hintText: s.searchTransactionsHint,
                     prefixIcon: const Icon(Icons.search_rounded),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
@@ -107,7 +109,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   child: Row(
                     children: [
                       ChoiceChip(
-                        label: const Text('Semua'),
+                        label: Text(s.all),
                         selected: filter.type == null,
                         onSelected: (_) => txCtrl.updateFilter(
                           filter.copyWith(clearType: true),
@@ -115,7 +117,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('Pemasukan'),
+                        label: Text(s.income),
                         selected: filter.type == TransactionType.income,
                         onSelected: (_) => txCtrl.updateFilter(
                           filter.copyWith(type: TransactionType.income),
@@ -123,7 +125,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ),
                       const SizedBox(width: 8),
                       ChoiceChip(
-                        label: const Text('Pengeluaran'),
+                        label: Text(s.expense),
                         selected: filter.type == TransactionType.expense,
                         onSelected: (_) => txCtrl.updateFilter(
                           filter.copyWith(type: TransactionType.expense),
@@ -146,14 +148,14 @@ class _TransactionsPageState extends State<TransactionsPage> {
                       ? EmptyStateWidget(
                           icon: Icons.receipt_long_rounded,
                           title: filter.hasActiveFilters
-                              ? 'Tidak ada transaksi yang cocok'
-                              : 'Belum ada riwayat transaksi',
+                              ? s.noMatchingTransactions
+                              : s.noTransactionsYet,
                           subtitle: filter.hasActiveFilters
-                              ? 'Ubah kata kunci pencarian atau filter untuk melihat transaksi lainnya.'
-                              : 'Tap tombol + untuk mulai mencatat keuanganmu secara offline.',
+                              ? s.adjustSearchOrFilter
+                              : s.tapPlusToRecord,
                           actionLabel: filter.hasActiveFilters
-                              ? 'Reset Filter'
-                              : 'Tambah Transaksi',
+                              ? s.resetFilter
+                              : s.addTransaction,
                           onAction: () {
                             if (filter.hasActiveFilters) {
                               _searchController.clear();
@@ -245,8 +247,8 @@ class _TransactionsPageState extends State<TransactionsPage> {
                                         ?.copyWith(fontWeight: FontWeight.w600),
                                   ),
                                   subtitle: Text(
-                                    '${cat?.name ?? 'Other'} • ${AppDateUtils.formatFull(tx.date)}'
-                                    '${tx.paymentMethod != null ? ' • ${tx.paymentMethod}' : ''}',
+                                    '${s.localizeCategoryName(cat)} • ${AppDateUtils.formatFull(tx.date, locale: s.localeTag)}'
+                                    '${tx.paymentMethod != null ? ' • ${s.localizePaymentMethod(tx.paymentMethod!)}' : ''}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: Theme.of(context).textTheme.bodySmall,
@@ -291,19 +293,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<bool?> _confirmDeleteDialog(BuildContext context) {
+    final s = AppStrings.of(context);
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Hapus Transaksi?'),
-        content: const Text('Transaksi ini akan dihapus dari riwayat.'),
+        title: Text(s.deleteTransactionTitle),
+        content: Text(s.deleteTransactionConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(s.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Hapus'),
+            child: Text(s.delete),
           ),
         ],
       ),
@@ -311,6 +314,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
   }
 
   Future<void> _openFilterSheet(BuildContext context) async {
+    final s = AppStrings.of(context);
     final txCtrl = context.read<TransactionController>();
     final catCtrl = context.read<CategoryController>();
     var working = txCtrl.filter;
@@ -334,20 +338,20 @@ class _TransactionsPageState extends State<TransactionsPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Filter & Urutan',
+                    s.filterAndSortTitle,
                     style: Theme.of(ctx).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 16),
 
                   // Sort by
-                  Text('Urutkan', style: Theme.of(ctx).textTheme.titleSmall),
+                  Text(s.sortBy, style: Theme.of(ctx).textTheme.titleSmall),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('Tanggal Terbaru'),
+                        label: Text(s.sortDateNewest),
                         selected: working.sortBy == TransactionSortBy.dateDesc,
                         onSelected: (_) => setModalState(
                           () => working = working.copyWith(
@@ -356,7 +360,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                       ),
                       ChoiceChip(
-                        label: const Text('Tanggal Terlama'),
+                        label: Text(s.sortDateOldest),
                         selected: working.sortBy == TransactionSortBy.dateAsc,
                         onSelected: (_) => setModalState(
                           () => working = working.copyWith(
@@ -365,7 +369,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                       ),
                       ChoiceChip(
-                        label: const Text('Nominal Terbesar'),
+                        label: Text(s.sortAmountHighest),
                         selected: working.sortBy == TransactionSortBy.amountDesc,
                         onSelected: (_) => setModalState(
                           () => working = working.copyWith(
@@ -374,7 +378,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                         ),
                       ),
                       ChoiceChip(
-                        label: const Text('Nominal Terkecil'),
+                        label: Text(s.sortAmountLowest),
                         selected: working.sortBy == TransactionSortBy.amountAsc,
                         onSelected: (_) => setModalState(
                           () => working = working.copyWith(
@@ -388,7 +392,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
 
                   // Date Range
                   Text(
-                    'Rentang Tanggal',
+                    s.dateRange,
                     style: Theme.of(ctx).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
@@ -399,8 +403,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           icon: const Icon(Icons.date_range_rounded, size: 18),
                           label: Text(
                             working.startDate != null
-                                ? AppDateUtils.formatShort(working.startDate!)
-                                : 'Dari Tanggal',
+                                ? AppDateUtils.formatShort(
+                                    working.startDate!,
+                                    locale: s.localeTag,
+                                  )
+                                : s.fromDate,
                           ),
                           onPressed: () async {
                             final d = await showDatePicker(
@@ -425,8 +432,11 @@ class _TransactionsPageState extends State<TransactionsPage> {
                           icon: const Icon(Icons.date_range_rounded, size: 18),
                           label: Text(
                             working.endDate != null
-                                ? AppDateUtils.formatShort(working.endDate!)
-                                : 'Sampai Tanggal',
+                                ? AppDateUtils.formatShort(
+                                    working.endDate!,
+                                    locale: s.localeTag,
+                                  )
+                                : s.toDate,
                           ),
                           onPressed: () async {
                             final d = await showDatePicker(
@@ -450,23 +460,23 @@ class _TransactionsPageState extends State<TransactionsPage> {
                   const SizedBox(height: 16),
 
                   // Category filter
-                  Text('Kategori', style: Theme.of(ctx).textTheme.titleSmall),
+                  Text(s.category, style: Theme.of(ctx).textTheme.titleSmall),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String?>(
                     initialValue: working.categoryId,
-                    decoration: const InputDecoration(
-                      hintText: 'Semua Kategori',
+                    decoration: InputDecoration(
+                      hintText: s.allCategories,
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Semua Kategori'),
+                        child: Text(s.allCategories),
                       ),
                       ...catCtrl.categories.map(
                         (c) => DropdownMenuItem<String?>(
                           value: c.id,
                           child: Text(
-                            '${c.name} (${c.type == TransactionType.income ? 'Masuk' : 'Keluar'})',
+                            '${s.localizeCategoryName(c)} (${c.type == TransactionType.income ? s.incomeShort : s.expenseShort})',
                           ),
                         ),
                       ),
@@ -489,7 +499,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             txCtrl.clearFilters();
                             Navigator.of(ctx).pop();
                           },
-                          child: const Text('Reset'),
+                          child: Text(s.reset),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -499,7 +509,7 @@ class _TransactionsPageState extends State<TransactionsPage> {
                             txCtrl.updateFilter(working);
                             Navigator.of(ctx).pop();
                           },
-                          child: const Text('Terapkan'),
+                          child: Text(s.apply),
                         ),
                       ),
                     ],

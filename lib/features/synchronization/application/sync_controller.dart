@@ -32,6 +32,7 @@ class SyncController extends ChangeNotifier {
   final RemoteFinanceDataSource? _remoteOverride;
 
   bool _isSyncing = false;
+  bool _isRefreshingAfterSync = false;
   int _pendingCount = 0;
   int? _lastSyncAt;
   String? _lastError;
@@ -46,10 +47,17 @@ class SyncController extends ChangeNotifier {
   }) : _remoteOverride = remoteDataSource;
 
   bool get isSyncing => _isSyncing;
+  bool get showSyncSkeleton => _isSyncing || _isRefreshingAfterSync;
   int get pendingCount => _pendingCount;
   int? get lastSyncAt => _lastSyncAt;
   String? get lastError => _lastError;
   SyncResult? get lastResult => _lastResult;
+
+  void setRefreshingAfterSync(bool value) {
+    if (_isRefreshingAfterSync == value) return;
+    _isRefreshingAfterSync = value;
+    notifyListeners();
+  }
 
   Future<void> refreshStatus() async {
     _pendingCount = await txRepository.countPendingSync();

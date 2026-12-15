@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/icon_registry.dart';
 import '../../../data/models/category_model.dart';
 import '../../../data/models/transaction_model.dart';
@@ -34,14 +35,15 @@ class _CategoriesPageState extends State<CategoriesPage>
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final catCtrl = context.watch<CategoryController>();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kategori'),
+        title: Text(s.navCategories),
         actions: [
           IconButton(
-            tooltip: 'Tambah Kategori',
+            tooltip: s.addCategoryTooltip,
             icon: const Icon(Icons.add_rounded),
             onPressed: () {
               final type = _tabController.index == 0
@@ -54,16 +56,16 @@ class _CategoriesPageState extends State<CategoriesPage>
         bottom: TabBar(
           controller: _tabController,
           tabs: [
-            Tab(text: 'Pengeluaran (${catCtrl.expenseCategories.length})'),
-            Tab(text: 'Pemasukan (${catCtrl.incomeCategories.length})'),
+            Tab(text: '${s.expense} (${catCtrl.expenseCategories.length})'),
+            Tab(text: '${s.income} (${catCtrl.incomeCategories.length})'),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
-          _buildCategoryList(context, catCtrl.expenseCategories),
-          _buildCategoryList(context, catCtrl.incomeCategories),
+          _buildCategoryList(context, catCtrl.expenseCategories, s),
+          _buildCategoryList(context, catCtrl.incomeCategories, s),
         ],
       ),
     );
@@ -72,6 +74,7 @@ class _CategoriesPageState extends State<CategoriesPage>
   Widget _buildCategoryList(
     BuildContext context,
     List<CategoryModel> categories,
+    AppStrings s,
   ) {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
@@ -96,21 +99,21 @@ class _CategoriesPageState extends State<CategoriesPage>
               ),
             ),
             title: Text(
-              cat.name,
+              s.localizeCategoryName(cat),
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
             subtitle: Text(
-              cat.isDefault ? 'Kategori bawaan' : 'Kategori kustom',
+              cat.isDefault ? s.defaultCategorySub : s.customCategorySub,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'Edit',
+                  tooltip: s.edit,
                   icon: const Icon(Icons.edit_outlined, size: 20),
                   onPressed: () => _openCategoryEditor(
                     context,
@@ -119,7 +122,7 @@ class _CategoriesPageState extends State<CategoriesPage>
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Hapus',
+                  tooltip: s.delete,
                   icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 20,
@@ -140,7 +143,10 @@ class _CategoriesPageState extends State<CategoriesPage>
     CategoryModel? existing,
     required TransactionType initialType,
   }) async {
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final s = AppStrings.of(context);
+    final nameCtrl = TextEditingController(
+      text: existing != null ? s.localizeCategoryName(existing) : '',
+    );
     var selectedType = existing?.type ?? initialType;
     var selectedIcon = existing?.iconKey ?? 'category';
     var selectedColor = existing?.colorValue ?? IconRegistry.colorPalette.first;
@@ -164,38 +170,38 @@ class _CategoriesPageState extends State<CategoriesPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    existing != null ? 'Edit Kategori' : 'Kategori Baru',
+                    existing != null ? s.editCategory : s.newCategory,
                     style: Theme.of(ctx).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 14),
                   if (existing == null) ...[
                     SegmentedButton<TransactionType>(
-                      segments: const [
+                      segments: [
                         ButtonSegment(
                           value: TransactionType.expense,
-                          label: Text('Pengeluaran'),
+                          label: Text(s.expense),
                         ),
                         ButtonSegment(
                           value: TransactionType.income,
-                          label: Text('Pemasukan'),
+                          label: Text(s.income),
                         ),
                       ],
                       selected: {selectedType},
-                      onSelectionChanged: (s) =>
-                          setModalState(() => selectedType = s.first),
+                      onSelectionChanged: (sel) =>
+                          setModalState(() => selectedType = sel.first),
                     ),
                     const SizedBox(height: 14),
                   ],
                   TextField(
                     controller: nameCtrl,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Nama Kategori',
-                      hintText: 'Contoh: Kopi, Investasi Saham',
+                    decoration: InputDecoration(
+                      labelText: s.categoryNameLabel,
+                      hintText: s.categoryNameHint,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text('Pilih Warna', style: Theme.of(ctx).textTheme.titleSmall),
+                  Text(s.pickColor, style: Theme.of(ctx).textTheme.titleSmall),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 10,
@@ -230,7 +236,7 @@ class _CategoriesPageState extends State<CategoriesPage>
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
-                  Text('Pilih Ikon', style: Theme.of(ctx).textTheme.titleSmall),
+                  Text(s.pickIcon, style: Theme.of(ctx).textTheme.titleSmall),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -286,7 +292,7 @@ class _CategoriesPageState extends State<CategoriesPage>
                           );
                       if (ctx.mounted) Navigator.of(ctx).pop(true);
                     },
-                    child: const Text('Simpan Kategori'),
+                    child: Text(s.saveCategory),
                   ),
                 ],
               ),
@@ -306,6 +312,7 @@ class _CategoriesPageState extends State<CategoriesPage>
   }
 
   Future<void> _handleDelete(BuildContext context, CategoryModel cat) async {
+    final s = AppStrings.of(context);
     final catCtrl = context.read<CategoryController>();
     final sameTypeOthers = catCtrl.categories
         .where((c) => c.type == cat.type && c.id != cat.id)
@@ -313,8 +320,8 @@ class _CategoriesPageState extends State<CategoriesPage>
 
     if (sameTypeOthers.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Minimal harus tersisa satu kategori untuk tipe ini.'),
+        SnackBar(
+          content: Text(s.mustKeepOneCategory),
         ),
       );
       return;
@@ -328,45 +335,42 @@ class _CategoriesPageState extends State<CategoriesPage>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: Text('Hapus "${cat.name}"?'),
+          title: Text(s.deleteCategoryTitle(s.localizeCategoryName(cat))),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (refCount > 0) ...[
-                Text(
-                  'Kategori ini masih digunakan oleh $refCount transaksi. '
-                  'Pilih kategori pengganti agar data transaksi tetap aman:',
-                ),
+                Text(s.categoryInUseWarning(refCount)),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: replacementId,
-                  decoration: const InputDecoration(
-                    labelText: 'Pindahkan ke Kategori',
+                  decoration: InputDecoration(
+                    labelText: s.moveToCategory,
                   ),
                   items: sameTypeOthers
                       .map((c) => DropdownMenuItem(
                             value: c.id,
-                            child: Text(c.name),
+                            child: Text(s.localizeCategoryName(c)),
                           ))
                       .toList(),
                   onChanged: (v) => setDialogState(() => replacementId = v),
                 ),
               ] else
-                const Text('Kategori ini belum digunakan oleh transaksi mana pun.'),
+                Text(s.categoryUnused),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Batal'),
+              child: Text(s.cancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error,
               ),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Hapus'),
+              child: Text(s.delete),
             ),
           ],
         ),

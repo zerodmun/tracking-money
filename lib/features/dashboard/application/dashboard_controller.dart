@@ -7,8 +7,15 @@ import '../../../data/repositories/transaction_repository.dart';
 import '../../../domain/entities/financial_report.dart';
 import '../../../domain/usecases/report_calculator.dart';
 
+enum BalanceFilterPeriod {
+  monthly,
+  yearly,
+}
+
 class DashboardSnapshot {
   final TransactionTotals totals;
+  final TransactionTotals monthlyTotals;
+  final TransactionTotals yearlyTotals;
   final int todayExpense;
   final int weekExpense;
   final int monthExpense;
@@ -20,6 +27,8 @@ class DashboardSnapshot {
 
   const DashboardSnapshot({
     required this.totals,
+    required this.monthlyTotals,
+    required this.yearlyTotals,
     required this.todayExpense,
     required this.weekExpense,
     required this.monthExpense,
@@ -32,6 +41,8 @@ class DashboardSnapshot {
 
   static const empty = DashboardSnapshot(
     totals: TransactionTotals(totalIncome: 0, totalExpense: 0),
+    monthlyTotals: TransactionTotals(totalIncome: 0, totalExpense: 0),
+    yearlyTotals: TransactionTotals(totalIncome: 0, totalExpense: 0),
     todayExpense: 0,
     weekExpense: 0,
     monthExpense: 0,
@@ -48,14 +59,27 @@ class DashboardController extends ChangeNotifier {
   final CategoryRepository _catRepository;
 
   DashboardSnapshot _snapshot = DashboardSnapshot.empty;
+  BalanceFilterPeriod _balanceFilter = BalanceFilterPeriod.monthly;
   bool _isLoading = false;
   String? _error;
 
   DashboardController(this._txRepository, this._catRepository);
 
   DashboardSnapshot get snapshot => _snapshot;
+  BalanceFilterPeriod get balanceFilter => _balanceFilter;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  TransactionTotals get filteredTotals =>
+      _balanceFilter == BalanceFilterPeriod.monthly
+          ? _snapshot.monthlyTotals
+          : _snapshot.yearlyTotals;
+
+  void setBalanceFilter(BalanceFilterPeriod period) {
+    if (_balanceFilter == period) return;
+    _balanceFilter = period;
+    notifyListeners();
+  }
 
   Future<void> refresh({DateTime? referenceNow}) async {
     _isLoading = true;
@@ -131,6 +155,14 @@ class DashboardController extends ChangeNotifier {
 
       _snapshot = DashboardSnapshot(
         totals: totals,
+        monthlyTotals: TransactionTotals(
+          totalIncome: monthReport.totalIncome,
+          totalExpense: monthReport.totalExpense,
+        ),
+        yearlyTotals: TransactionTotals(
+          totalIncome: yearReport.totalIncome,
+          totalExpense: yearReport.totalExpense,
+        ),
         todayExpense: todayExpense,
         weekExpense: weekExpense,
         monthExpense: monthExpense,

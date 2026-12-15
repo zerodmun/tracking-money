@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../domain/entities/import_models.dart';
@@ -29,6 +30,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final ctrl = context.watch<ImportController>();
     final wb = ctrl.workbook;
     final sheet = ctrl.activeSheet;
@@ -36,12 +38,12 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Impor Spreadsheet'),
+        title: Text(s.importWizardTitle),
         actions: [
           if (wb != null)
             TextButton(
               onPressed: ctrl.isBusy ? null : ctrl.resetWizard,
-              child: const Text('Ganti File'),
+              child: Text(s.changeFile),
             ),
         ],
       ),
@@ -89,13 +91,13 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Impor Data dari Excel / CSV / Google Sheets',
+                      s.importHeroTitle,
                       style: Theme.of(context).textTheme.titleMedium,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Pilih file .xlsx atau .csv. Data yang sudah ada tidak akan ditimpa, duplikat otomatis dideteksi, dan baris yang tidak valid akan dilaporkan sebelum disimpan.',
+                      s.importHeroBody,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -111,7 +113,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.folder_open_rounded),
-                      label: const Text('Pilih File (.xlsx / .csv)'),
+                      label: Text(s.chooseFileBtn),
                     ),
                   ],
                 ),
@@ -120,7 +122,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
             if (ctrl.history.isNotEmpty) ...[
               const SizedBox(height: 20),
               Text(
-                'Riwayat Impor Terakhir',
+                s.recentImportHistory,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -142,8 +144,8 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          'Impor: ${h.importedRows} • Duplikat: ${h.duplicateRows} • Ditolak: ${h.rejectedRows}\n'
-                          '${AppDateUtils.formatShort(DateTime.fromMillisecondsSinceEpoch(h.createdAt))}',
+                          '${s.importHistoryStats(h.importedRows, h.duplicateRows, h.rejectedRows)}\n'
+                          '${AppDateUtils.formatShort(DateTime.fromMillisecondsSinceEpoch(h.createdAt), locale: s.localeTag)}',
                         ),
                       ),
                     ),
@@ -175,15 +177,15 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                       const SizedBox(height: 10),
                       DropdownButtonFormField<int>(
                         initialValue: ctrl.selectedSheetIndex,
-                        decoration: const InputDecoration(
-                          labelText: 'Pilih Worksheet',
+                        decoration: InputDecoration(
+                          labelText: s.selectWorksheet,
                         ),
                         items: List.generate(
                           wb.sheets.length,
                           (i) => DropdownMenuItem(
                             value: i,
                             child: Text(
-                              '${wb.sheets[i].name} (${wb.sheets[i].rows.length} baris)',
+                              '${wb.sheets[i].name} (${s.rowsCount(wb.sheets[i].rows.length)})',
                             ),
                           ),
                         ),
@@ -195,7 +197,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Sheet: ${sheet.name} • ${sheet.rows.length} baris data',
+                          s.sheetRowsInfo(sheet.name, sheet.rows.length),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
@@ -205,13 +207,13 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                         initialValue: sheet.headerRowIndex,
                         isDense: true,
                         isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Baris Header (Judul Kolom)',
+                        decoration: InputDecoration(
+                          labelText: s.headerRowLabel,
                         ),
                         items: [
-                          const DropdownMenuItem<int>(
+                          DropdownMenuItem<int>(
                             value: -1,
-                            child: Text('Tanpa Header (semua baris adalah data)'),
+                            child: Text(s.noHeaderOption),
                           ),
                           ...List.generate(
                             sheet.rawRows.length.clamp(0, 10),
@@ -223,7 +225,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                               return DropdownMenuItem<int>(
                                 value: i,
                                 child: Text(
-                                  'Baris ${i + 1}${preview.isNotEmpty ? ': $preview' : ' (kosong)'}',
+                                  s.rowPreviewLabel(i + 1, preview),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               );
@@ -249,17 +251,17 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pemetaan Kolom',
+                      s.columnMappingTitle,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Pilih kolom dari file Anda. Wajib: Tanggal, Deskripsi, serta (Pemasukan/Pengeluaran) atau (Nominal).',
+                      s.columnMappingSub,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 12),
                     _ColumnDropdown(
-                      label: 'Tanggal *',
+                      label: s.colDate,
                       sheet: sheet,
                       value: ctrl.mapping.dateColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -270,7 +272,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Deskripsi / Keterangan *',
+                      label: s.colDescription,
                       sheet: sheet,
                       value: ctrl.mapping.descriptionColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -281,7 +283,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Kategori (Opsional)',
+                      label: s.colCategory,
                       sheet: sheet,
                       value: ctrl.mapping.categoryColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -292,7 +294,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Kolom Pemasukan (Jika terpisah)',
+                      label: s.colIncome,
                       sheet: sheet,
                       value: ctrl.mapping.incomeColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -303,7 +305,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Kolom Pengeluaran (Jika terpisah)',
+                      label: s.colExpense,
                       sheet: sheet,
                       value: ctrl.mapping.expenseColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -314,7 +316,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Kolom Nominal Tunggal (Alternatif)',
+                      label: s.colAmount,
                       sheet: sheet,
                       value: ctrl.mapping.amountColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -325,7 +327,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Kolom Tipe Transaksi (Opsional)',
+                      label: s.colType,
                       sheet: sheet,
                       value: ctrl.mapping.typeColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -336,7 +338,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                     ),
                     const SizedBox(height: 10),
                     _ColumnDropdown(
-                      label: 'Catatan (Opsional)',
+                      label: s.colNotes,
                       sheet: sheet,
                       value: ctrl.mapping.notesColumn,
                       onChanged: (v) => ctrl.updateMapping(
@@ -357,7 +359,7 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
                               )
                           : null,
                       icon: const Icon(Icons.fact_check_outlined),
-                      label: const Text('Validasi & Pratinjau Data'),
+                      label: Text(s.validateAndPreview),
                     ),
                   ],
                 ),
@@ -384,11 +386,12 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
     ImportController ctrl,
     ImportValidationSummary summary,
   ) async {
+    final s = AppStrings.of(context);
     final validCount = summary.validRows.length;
     if (validCount == 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tidak ada baris valid baru untuk diimpor.'),
+        SnackBar(
+          content: Text(s.noValidRowsToImport),
         ),
       );
       return;
@@ -397,21 +400,22 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Konfirmasi Impor'),
+        title: Text(s.confirmImportTitle),
         content: Text(
-          'Simpan $validCount transaksi valid ke database lokal?\n\n'
-          '• Duplikat dilewati: ${summary.duplicateRows.length}\n'
-          '• Baris ditolak: ${summary.rejectedRows.length}\n\n'
-          'Data lama tidak akan ditimpa.',
+          s.confirmImportBody(
+            validCount,
+            summary.duplicateRows.length,
+            summary.rejectedRows.length,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Batal'),
+            child: Text(s.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Impor Sekarang'),
+            child: Text(s.importNow),
           ),
         ],
       ),
@@ -431,7 +435,10 @@ class _ImportWizardPageState extends State<ImportWizardPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Berhasil mengimpor ${record.importedRows} transaksi dari "${record.sheetName ?? record.fileName}".',
+            s.importSuccessMsg(
+              record.importedRows,
+              record.sheetName ?? record.fileName,
+            ),
           ),
         ),
       );
@@ -462,6 +469,7 @@ class _ColumnDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final headers = sheet.headers;
     return DropdownButtonFormField<int?>(
       initialValue: (value != null && value! < headers.length) ? value : null,
@@ -469,18 +477,18 @@ class _ColumnDropdown extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
-        const DropdownMenuItem<int?>(
+        DropdownMenuItem<int?>(
           value: null,
-          child: Text('— Tidak dipetakan —'),
+          child: Text(s.unmappedOption),
         ),
         ...List.generate(
           headers.length,
           (i) {
             final headerName =
-                headers[i].isEmpty ? 'Kolom ${i + 1}' : headers[i];
+                headers[i].isEmpty ? s.columnFallback(i + 1) : headers[i];
             final sample = sheet.sampleValueForColumn(i);
             final display = sample.isNotEmpty
-                ? '$headerName (cth: $sample)'
+                ? s.samplePrefix(headerName, sample)
                 : headerName;
             return DropdownMenuItem<int?>(
               value: i,
@@ -510,6 +518,7 @@ class _ValidationSummarySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final appColors = context.appColors;
     final cs = Theme.of(context).colorScheme;
     final valid = summary.validRows;
@@ -526,26 +535,26 @@ class _ValidationSummarySection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Ringkasan Validasi',
+                  s.validationSummaryTitle,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     _CountPill(
-                      label: 'Valid',
+                      label: s.validLabel,
                       count: valid.length,
                       color: appColors.income,
                     ),
                     const SizedBox(width: 8),
                     _CountPill(
-                      label: 'Duplikat',
+                      label: s.duplicateLabel,
                       count: duplicates.length,
                       color: cs.tertiary,
                     ),
                     const SizedBox(width: 8),
                     _CountPill(
-                      label: 'Ditolak',
+                      label: s.rejectedLabel,
                       count: rejected.length,
                       color: appColors.expense,
                     ),
@@ -558,7 +567,7 @@ class _ValidationSummarySection extends StatelessWidget {
                   ),
                   onPressed: valid.isEmpty || isBusy ? null : onConfirm,
                   icon: const Icon(Icons.save_alt_rounded),
-                  label: Text('Impor ${valid.length} Transaksi Valid'),
+                  label: Text(s.importValidCountBtn(valid.length)),
                 ),
               ],
             ),
@@ -571,13 +580,13 @@ class _ValidationSummarySection extends StatelessWidget {
             child: ExpansionTile(
               initiallyExpanded: true,
               leading: Icon(Icons.warning_amber_rounded, color: appColors.expense),
-              title: Text('Baris Ditolak (${rejected.length})'),
+              title: Text(s.rejectedRowsCount(rejected.length)),
               children: rejected
                   .take(30)
                   .map((r) => ListTile(
                         dense: true,
                         title: Text(
-                          'Baris ${r.rowNumber}: ${r.reason ?? 'Tidak valid'}',
+                          s.rejectedRowTitle(r.rowNumber, r.reason),
                           style: TextStyle(color: appColors.expense),
                         ),
                         subtitle: Text(
@@ -600,7 +609,7 @@ class _ValidationSummarySection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pratinjau Data Valid (maks. 20 baris pertama)',
+                    s.validPreviewTitle,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 8),
@@ -614,7 +623,9 @@ class _ValidationSummarySection extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(AppDateUtils.formatFull(tx.date)),
+                      subtitle: Text(
+                        AppDateUtils.formatFull(tx.date, locale: s.localeTag),
+                      ),
                       trailing: Text(
                         CurrencyFormatter.formatIdr(
                           tx.isIncome ? tx.amount : -tx.amount,

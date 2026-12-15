@@ -97,16 +97,22 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     await auth.linkLocalDataToCurrentAccount();
     if (!mounted) return;
     final syncCtrl = context.read<SyncController>();
-    final result = await syncCtrl.syncNow(uid: uid);
-    if (!mounted || result == null) return;
+    syncCtrl.setRefreshingAfterSync(true);
+    try {
+      final result = await syncCtrl.syncNow(uid: uid);
+      if (!mounted || result == null) return;
 
-    if (result.downloadedTransactions > 0 || result.downloadedCategories > 0) {
-      await Future.wait([
-        context.read<CategoryController>().loadCategories(),
-        context.read<TransactionController>().loadInitial(),
-        context.read<DashboardController>().refresh(),
-        context.read<ReportController>().loadReport(),
-      ]);
+      if (result.downloadedTransactions > 0 ||
+          result.downloadedCategories > 0) {
+        await Future.wait([
+          context.read<CategoryController>().loadCategories(),
+          context.read<TransactionController>().loadInitial(),
+          context.read<DashboardController>().refresh(),
+          context.read<ReportController>().loadReport(),
+        ]);
+      }
+    } finally {
+      syncCtrl.setRefreshingAfterSync(false);
     }
   }
 
@@ -123,12 +129,13 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
       return;
     }
     _lastBackPressedAt = now;
+    final s = AppStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Tekan / swipe kembali sekali lagi untuk keluar'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(s.pressBackAgainToExit),
+        duration: const Duration(seconds: 2),
       ),
     );
   }

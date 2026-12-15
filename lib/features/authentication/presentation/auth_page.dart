@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../application/auth_controller.dart';
 
 class AuthPage extends StatefulWidget {
@@ -31,6 +32,7 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final auth = context.watch<AuthController>();
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -40,7 +42,7 @@ class _AuthPageState extends State<AuthPage> {
       appBar: widget.isGate
           ? null
           : AppBar(
-              title: Text(_isRegisterMode ? 'Daftar Akun' : 'Masuk Akun'),
+              title: Text(_isRegisterMode ? s.signUpTitle : s.signInTitle),
             ),
       body: Container(
         decoration: BoxDecoration(
@@ -99,18 +101,18 @@ class _AuthPageState extends State<AuthPage> {
                         children: [
                           const TextSpan(text: 'Tracking Money\n'),
                           TextSpan(
-                            text: 'Keuangan Rapi ',
+                            text: s.authHeadlineAccent,
                             style: TextStyle(color: indigo),
                           ),
-                          const TextSpan(text: 'di Satu Tempat'),
+                          TextSpan(text: s.authHeadlineSuffix),
                         ],
                       ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       _isRegisterMode
-                          ? 'Buat akun untuk mulai mencatat & mencadangkan keuanganmu.'
-                          : 'Masuk untuk mulai mengelola pemasukan dan pengeluaranmu.',
+                          ? s.authRegisterSubtitle
+                          : s.authLoginSubtitle,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: cs.onSurfaceVariant,
@@ -120,16 +122,19 @@ class _AuthPageState extends State<AuthPage> {
 
                     // Pill Mode Switcher
                     SegmentedButton<bool>(
-                      segments: const [
+                      segments: [
                         ButtonSegment<bool>(
                           value: false,
-                          label: Text('Masuk'),
-                          icon: Icon(Icons.login_rounded, size: 18),
+                          label: Text(s.signIn),
+                          icon: const Icon(Icons.login_rounded, size: 18),
                         ),
                         ButtonSegment<bool>(
                           value: true,
-                          label: Text('Daftar'),
-                          icon: Icon(Icons.person_add_alt_1_rounded, size: 18),
+                          label: Text(s.signUp),
+                          icon: const Icon(
+                            Icons.person_add_alt_1_rounded,
+                            size: 18,
+                          ),
                         ),
                       ],
                       selected: {_isRegisterMode},
@@ -185,14 +190,14 @@ class _AuthPageState extends State<AuthPage> {
                                 controller: _emailCtrl,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
-                                decoration: const InputDecoration(
-                                  labelText: 'Email',
-                                  hintText: 'nama@email.com',
-                                  prefixIcon: Icon(Icons.email_outlined),
+                                decoration: InputDecoration(
+                                  labelText: s.emailLabel,
+                                  hintText: s.emailHint,
+                                  prefixIcon: const Icon(Icons.email_outlined),
                                 ),
                                 validator: (v) {
                                   if (v == null || !v.trim().contains('@')) {
-                                    return 'Masukkan alamat email yang valid';
+                                    return s.invalidEmail;
                                   }
                                   return null;
                                 },
@@ -208,7 +213,7 @@ class _AuthPageState extends State<AuthPage> {
                                   if (!_isRegisterMode) _submit();
                                 },
                                 decoration: InputDecoration(
-                                  labelText: 'Kata Sandi',
+                                  labelText: s.passwordLabel,
                                   prefixIcon:
                                       const Icon(Icons.lock_outline_rounded),
                                   suffixIcon: IconButton(
@@ -225,7 +230,7 @@ class _AuthPageState extends State<AuthPage> {
                                 ),
                                 validator: (v) {
                                   if (v == null || v.length < 6) {
-                                    return 'Kata sandi minimal 6 karakter';
+                                    return s.passwordMinLength;
                                   }
                                   return null;
                                 },
@@ -238,7 +243,7 @@ class _AuthPageState extends State<AuthPage> {
                                   textInputAction: TextInputAction.done,
                                   onFieldSubmitted: (_) => _submit(),
                                   decoration: InputDecoration(
-                                    labelText: 'Konfirmasi Kata Sandi',
+                                    labelText: s.confirmPasswordLabel,
                                     prefixIcon: const Icon(
                                       Icons.verified_user_outlined,
                                     ),
@@ -256,19 +261,19 @@ class _AuthPageState extends State<AuthPage> {
                                   ),
                                   validator: (v) {
                                     if (v != _passwordCtrl.text) {
-                                      return 'Konfirmasi kata sandi tidak cocok';
+                                      return s.passwordMismatch;
                                     }
                                     return null;
                                   },
                                 ),
                               ],
                               const SizedBox(height: 20),
-                              // Midnight Navy Pill CTA (matching reference "Get Started →")
+                              // Pill CTA
                               FilledButton(
                                 style: FilledButton.styleFrom(
                                   backgroundColor: isDark
                                       ? indigo
-                                      : AppTheme.navyDark,
+                                      : AppTheme.lightHeroStart,
                                   foregroundColor: Colors.white,
                                   minimumSize: const Size.fromHeight(52),
                                 ),
@@ -284,8 +289,8 @@ class _AuthPageState extends State<AuthPage> {
                                       )
                                     : Text(
                                         _isRegisterMode
-                                            ? 'Daftar & Mulai'
-                                            : 'Masuk Sekarang',
+                                            ? s.signUpAndStart
+                                            : s.signInNow,
                                       ),
                               ),
                               if (!_isRegisterMode) ...[
@@ -293,7 +298,7 @@ class _AuthPageState extends State<AuthPage> {
                                 TextButton(
                                   onPressed:
                                       auth.isBusy ? null : _forgotPassword,
-                                  child: const Text('Lupa kata sandi?'),
+                                  child: Text(s.forgotPassword),
                                 ),
                               ],
                             ],
@@ -314,7 +319,7 @@ class _AuthPageState extends State<AuthPage> {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            'Setelah masuk, aplikasi tetap berjalan penuh secara offline & otomatis sinkron saat online.',
+                            s.authOfflineNote,
                             textAlign: TextAlign.center,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -353,11 +358,12 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _forgotPassword() async {
+    final s = AppStrings.of(context);
     final email = _emailCtrl.text.trim();
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Masukkan email terlebih dahulu untuk reset sandi.'),
+        SnackBar(
+          content: Text(s.enterEmailForReset),
         ),
       );
       return;
@@ -366,7 +372,7 @@ class _AuthPageState extends State<AuthPage> {
     if (!mounted) return;
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Email reset kata sandi dikirim ke $email.')),
+        SnackBar(content: Text(s.resetEmailSent(email))),
       );
     }
   }

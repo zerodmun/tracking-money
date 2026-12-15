@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/utils/icon_registry.dart';
@@ -17,6 +18,7 @@ class ReportsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final reportCtrl = context.watch<ReportController>();
     final catCtrl = context.watch<CategoryController>();
     final summary = reportCtrl.summary;
@@ -26,52 +28,52 @@ class ReportsPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text('Laporan Keuangan'),
+        title: Text(s.financialReportsTitle),
         actions: [
           PopupMenuButton<String>(
-            tooltip: 'Ekspor Laporan',
+            tooltip: s.exportReportTooltip,
             icon: const Icon(Icons.download_rounded),
             onSelected: (value) => _handleExport(context, value),
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
               PopupMenuItem(
                 value: 'xlsx_save',
                 child: ListTile(
                   dense: true,
-                  leading: Icon(Icons.table_chart_rounded),
-                  title: Text('Simpan Laporan (.xlsx)'),
+                  leading: const Icon(Icons.table_chart_rounded),
+                  title: Text(s.saveReportXlsx),
                 ),
               ),
               PopupMenuItem(
                 value: 'csv_save',
                 child: ListTile(
                   dense: true,
-                  leading: Icon(Icons.description_rounded),
-                  title: Text('Simpan Laporan (.csv)'),
+                  leading: const Icon(Icons.description_rounded),
+                  title: Text(s.saveReportCsv),
                 ),
               ),
               PopupMenuItem(
                 value: 'xlsx_share',
                 child: ListTile(
                   dense: true,
-                  leading: Icon(Icons.share_rounded),
-                  title: Text('Bagikan Laporan (.xlsx)'),
+                  leading: const Icon(Icons.share_rounded),
+                  title: Text(s.shareReportXlsx),
                 ),
               ),
               PopupMenuItem(
                 value: 'csv_share',
                 child: ListTile(
                   dense: true,
-                  leading: Icon(Icons.share_outlined),
-                  title: Text('Bagikan Laporan (.csv)'),
+                  leading: const Icon(Icons.share_outlined),
+                  title: Text(s.shareReportCsv),
                 ),
               ),
-              PopupMenuDivider(),
+              const PopupMenuDivider(),
               PopupMenuItem(
                 value: 'all_xlsx_save',
                 child: ListTile(
                   dense: true,
-                  leading: Icon(Icons.archive_rounded),
-                  title: Text('Ekspor Semua Transaksi (.xlsx)'),
+                  leading: const Icon(Icons.archive_rounded),
+                  title: Text(s.exportAllXlsx),
                 ),
               ),
             ],
@@ -86,15 +88,31 @@ class ReportsPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Row(
               children: [
-                _periodChip(reportCtrl, ReportPeriodType.daily, 'Harian'),
+                _periodChip(reportCtrl, ReportPeriodType.daily, s.periodDaily),
                 const SizedBox(width: 8),
-                _periodChip(reportCtrl, ReportPeriodType.weekly, 'Mingguan'),
+                _periodChip(
+                  reportCtrl,
+                  ReportPeriodType.weekly,
+                  s.periodWeekly,
+                ),
                 const SizedBox(width: 8),
-                _periodChip(reportCtrl, ReportPeriodType.monthly, 'Bulanan'),
+                _periodChip(
+                  reportCtrl,
+                  ReportPeriodType.monthly,
+                  s.periodMonthly,
+                ),
                 const SizedBox(width: 8),
-                _periodChip(reportCtrl, ReportPeriodType.yearly, 'Tahunan'),
+                _periodChip(
+                  reportCtrl,
+                  ReportPeriodType.yearly,
+                  s.periodYearly,
+                ),
                 const SizedBox(width: 8),
-                _periodChip(reportCtrl, ReportPeriodType.custom, 'Kustom'),
+                _periodChip(
+                  reportCtrl,
+                  ReportPeriodType.custom,
+                  s.periodCustom,
+                ),
               ],
             ),
           ),
@@ -112,7 +130,7 @@ class ReportsPage extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      _periodLabel(reportCtrl),
+                      _periodLabel(reportCtrl, s),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
@@ -132,10 +150,10 @@ class ReportsPage extends StatelessWidget {
             child: reportCtrl.isLoading && summary == null
                 ? const Center(child: CircularProgressIndicator())
                 : summary == null
-                    ? const EmptyStateWidget(
+                    ? EmptyStateWidget(
                         icon: Icons.bar_chart_rounded,
-                        title: 'Laporan belum tersedia',
-                        subtitle: 'Tarik ke bawah untuk memuat ulang.',
+                        title: s.reportNotAvailable,
+                        subtitle: s.pullDownToReload,
                       )
                     : RefreshIndicator(
                         onRefresh: () => reportCtrl.loadReport(),
@@ -150,7 +168,7 @@ class ReportsPage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Arus Kas Bersih',
+                                      s.netCashFlow,
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelLarge
@@ -201,7 +219,7 @@ class ReportsPage extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        _chartTitle(reportCtrl.periodType),
+                                        _chartTitle(reportCtrl.periodType, s),
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium,
@@ -226,7 +244,7 @@ class ReportsPage extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Rincian Pengeluaran per Kategori',
+                                      s.expenseBreakdownTitle,
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleMedium,
@@ -235,7 +253,7 @@ class ReportsPage extends StatelessWidget {
                                     CategoryDonutChart(
                                       items: summary.expenseBreakdown,
                                       totalAmount: summary.totalExpense,
-                                      centerLabel: 'Pengeluaran',
+                                      centerLabel: s.expense,
                                     ),
                                   ],
                                 ),
@@ -245,17 +263,18 @@ class ReportsPage extends StatelessWidget {
                             // Transactions List in Period
                             const SizedBox(height: 16),
                             Text(
-                              'Daftar Transaksi (${summary.transactions.length})',
+                              s.transactionListCount(
+                                summary.transactions.length,
+                              ),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             const SizedBox(height: 8),
                             if (summary.transactions.isEmpty)
-                              const Card(
+                              Card(
                                 child: EmptyStateWidget(
                                   icon: Icons.event_busy_rounded,
-                                  title: 'Tidak ada transaksi',
-                                  subtitle:
-                                      'Belum ada transaksi pada periode yang dipilih.',
+                                  title: s.noTransactionsInPeriodTitle,
+                                  subtitle: s.noTransactionsInPeriodSub,
                                 ),
                               )
                             else
@@ -295,7 +314,7 @@ class ReportsPage extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       subtitle: Text(
-                                        '${cat?.name ?? 'Other'} • ${AppDateUtils.formatShort(tx.date)}',
+                                        '${s.localizeCategoryName(cat)} • ${AppDateUtils.formatShort(tx.date, locale: s.localeTag)}',
                                       ),
                                       trailing: Text(
                                         CurrencyFormatter.formatIdr(
@@ -334,30 +353,33 @@ class ReportsPage extends StatelessWidget {
     );
   }
 
-  String _periodLabel(ReportController ctrl) {
+  String _periodLabel(ReportController ctrl, AppStrings s) {
     final (start, end) = ctrl.activeRange;
     return switch (ctrl.periodType) {
-      ReportPeriodType.daily => AppDateUtils.formatFull(start),
+      ReportPeriodType.daily =>
+        AppDateUtils.formatFull(start, locale: s.localeTag),
       ReportPeriodType.weekly =>
-        '${AppDateUtils.formatShort(start)} – ${AppDateUtils.formatShort(end)}',
-      ReportPeriodType.monthly => AppDateUtils.formatMonthYear(start),
-      ReportPeriodType.yearly => 'Tahun ${start.year}',
+        '${AppDateUtils.formatShort(start, locale: s.localeTag)} – ${AppDateUtils.formatShort(end, locale: s.localeTag)}',
+      ReportPeriodType.monthly =>
+        AppDateUtils.formatMonthYear(start, locale: s.localeTag),
+      ReportPeriodType.yearly => s.yearLabel(start.year),
       ReportPeriodType.custom =>
-        '${AppDateUtils.formatShort(start)} – ${AppDateUtils.formatShort(end)}',
+        '${AppDateUtils.formatShort(start, locale: s.localeTag)} – ${AppDateUtils.formatShort(end, locale: s.localeTag)}',
     };
   }
 
-  String _chartTitle(ReportPeriodType type) {
+  String _chartTitle(ReportPeriodType type, AppStrings s) {
     return switch (type) {
-      ReportPeriodType.weekly => 'Perbandingan Harian (Senin - Minggu)',
-      ReportPeriodType.monthly => 'Tren Harian Bulan Ini',
-      ReportPeriodType.yearly => 'Perbandingan Bulanan (Jan - Des)',
-      ReportPeriodType.custom => 'Tren Periode Kustom',
-      ReportPeriodType.daily => 'Ringkasan Harian',
+      ReportPeriodType.weekly => s.chartWeeklyTitle,
+      ReportPeriodType.monthly => s.chartMonthlyTitle,
+      ReportPeriodType.yearly => s.chartYearlyTitle,
+      ReportPeriodType.custom => s.chartCustomTitle,
+      ReportPeriodType.daily => s.chartDailyTitle,
     };
   }
 
   Future<void> _handleExport(BuildContext context, String action) async {
+    final s = AppStrings.of(context);
     final ctrl = context.read<ReportController>();
     try {
       final isXlsx = action.contains('xlsx');
@@ -371,13 +393,13 @@ class ReportsPage extends StatelessWidget {
       if (!context.mounted) return;
       if (result != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Berhasil mengekspor: $result')),
+          SnackBar(content: Text(s.exportSuccess(result))),
         );
       }
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal mengekspor: $e')),
+        SnackBar(content: Text(s.exportFailed(e))),
       );
     }
   }
@@ -390,6 +412,7 @@ class _PreviousComparisonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final appColors = context.appColors;
     final expPct = comparison.expenseChangePercent;
     final incPct = comparison.incomeChangePercent;
@@ -401,7 +424,7 @@ class _PreviousComparisonCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Perbandingan dengan Bulan Sebelumnya',
+              s.prevMonthComparison,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const SizedBox(height: 10),
@@ -409,7 +432,7 @@ class _PreviousComparisonCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _DeltaTile(
-                    label: 'Pemasukan',
+                    label: s.income,
                     delta: comparison.incomeDelta,
                     percent: incPct,
                     positiveIsGood: true,
@@ -420,7 +443,7 @@ class _PreviousComparisonCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: _DeltaTile(
-                    label: 'Pengeluaran',
+                    label: s.expense,
                     delta: comparison.expenseDelta,
                     percent: expPct,
                     positiveIsGood: false,
@@ -497,6 +520,7 @@ class _CustomFilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final catCtrl = context.watch<CategoryController>();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -507,7 +531,12 @@ class _CustomFilterBar extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_today_rounded, size: 16),
-                  label: Text(AppDateUtils.formatShort(reportCtrl.customStart)),
+                  label: Text(
+                    AppDateUtils.formatShort(
+                      reportCtrl.customStart,
+                      locale: s.localeTag,
+                    ),
+                  ),
                   onPressed: () async {
                     final d = await showDatePicker(
                       context: context,
@@ -528,7 +557,12 @@ class _CustomFilterBar extends StatelessWidget {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.calendar_today_rounded, size: 16),
-                  label: Text(AppDateUtils.formatShort(reportCtrl.customEnd)),
+                  label: Text(
+                    AppDateUtils.formatShort(
+                      reportCtrl.customEnd,
+                      locale: s.localeTag,
+                    ),
+                  ),
                   onPressed: () async {
                     final d = await showDatePicker(
                       context: context,
@@ -551,20 +585,20 @@ class _CustomFilterBar extends StatelessWidget {
                 child: DropdownButtonFormField<TransactionType?>(
                   initialValue: reportCtrl.customTypeFilter,
                   isDense: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Tipe',
+                  decoration: InputDecoration(
+                    labelText: s.typeLabel,
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: null, child: Text('Semua Tipe')),
+                  items: [
+                    DropdownMenuItem(value: null, child: Text(s.allTypes)),
                     DropdownMenuItem(
                       value: TransactionType.income,
-                      child: Text('Pemasukan'),
+                      child: Text(s.income),
                     ),
                     DropdownMenuItem(
                       value: TransactionType.expense,
-                      child: Text('Pengeluaran'),
+                      child: Text(s.expense),
                     ),
                   ],
                   onChanged: (v) {
@@ -580,20 +614,23 @@ class _CustomFilterBar extends StatelessWidget {
                 child: DropdownButtonFormField<String?>(
                   initialValue: reportCtrl.customCategoryIdFilter,
                   isDense: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Kategori',
+                  decoration: InputDecoration(
+                    labelText: s.category,
                     contentPadding:
-                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Semua Kategori'),
+                      child: Text(s.allCategories),
                     ),
                     ...catCtrl.categories.map(
                       (c) => DropdownMenuItem<String?>(
                         value: c.id,
-                        child: Text(c.name, overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          s.localizeCategoryName(c),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],

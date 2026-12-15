@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/app_strings.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../domain/entities/financial_report.dart';
 
@@ -16,6 +17,7 @@ class IncomeVsExpenseChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final appColors = context.appColors;
     final cs = Theme.of(context).colorScheme;
     final maxVal = math.max(income, expense);
@@ -26,7 +28,7 @@ class IncomeVsExpenseChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _BarRow(
-          label: 'Pemasukan',
+          label: s.income,
           amount: CurrencyFormatter.formatIdr(income),
           ratio: incRatio,
           color: appColors.income,
@@ -34,7 +36,7 @@ class IncomeVsExpenseChart extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _BarRow(
-          label: 'Pengeluaran',
+          label: s.expense,
           amount: CurrencyFormatter.formatIdr(expense),
           ratio: expRatio,
           color: appColors.expense,
@@ -113,12 +115,13 @@ class CategoryDonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     if (items.isEmpty || totalAmount <= 0) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
           child: Text(
-            'Belum ada data kategori pada periode ini',
+            s.noCategoryDataForPeriod,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -157,7 +160,10 @@ class CategoryDonutChart extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    CurrencyFormatter.formatCompactIdr(totalAmount),
+                    CurrencyFormatter.formatCompactIdr(
+                      totalAmount,
+                      isEnglish: s.isEnglish,
+                    ),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -183,7 +189,10 @@ class CategoryDonutChart extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      item.categoryName,
+                      s.localizeDefaultCategoryLabel(
+                        item.categoryId,
+                        item.categoryName,
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodySmall,
@@ -197,7 +206,10 @@ class CategoryDonutChart extends StatelessWidget {
                   ),
                   const SizedBox(width: 10),
                   Text(
-                    CurrencyFormatter.formatCompactIdr(item.totalAmount),
+                    CurrencyFormatter.formatCompactIdr(
+                      item.totalAmount,
+                      isEnglish: s.isEnglish,
+                    ),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
@@ -275,6 +287,7 @@ class PeriodTrendBarChart extends StatelessWidget {
     if (buckets.isEmpty) {
       return const SizedBox.shrink();
     }
+    final s = AppStrings.of(context);
     final appColors = context.appColors;
     final cs = Theme.of(context).colorScheme;
 
@@ -289,7 +302,7 @@ class PeriodTrendBarChart extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
           child: Text(
-            'Belum ada aktivitas pada rentang ini',
+            s.noActivityForRange,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: cs.onSurfaceVariant,
                 ),
@@ -297,6 +310,18 @@ class PeriodTrendBarChart extends StatelessWidget {
         ),
       );
     }
+
+    final localizedBuckets = buckets
+        .map(
+          (b) => PeriodBucket(
+            label: s.localizeBucketLabel(b.label),
+            start: b.start,
+            end: b.end,
+            income: b.income,
+            expense: b.expense,
+          ),
+        )
+        .toList(growable: false);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +331,7 @@ class PeriodTrendBarChart extends StatelessWidget {
           child: CustomPaint(
             size: const Size(double.infinity, 150),
             painter: _BarChartPainter(
-              buckets: buckets,
+              buckets: localizedBuckets,
               maxValue: maxValue,
               incomeColor: appColors.income,
               expenseColor: appColors.expense,
@@ -321,9 +346,9 @@ class PeriodTrendBarChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _LegendDot(color: appColors.income, label: 'Pemasukan'),
+              _LegendDot(color: appColors.income, label: s.income),
               const SizedBox(width: 16),
-              _LegendDot(color: appColors.expense, label: 'Pengeluaran'),
+              _LegendDot(color: appColors.expense, label: s.expense),
             ],
           ),
         ],

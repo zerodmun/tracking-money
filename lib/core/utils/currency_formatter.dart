@@ -20,20 +20,23 @@ class CurrencyFormatter {
   }
 
   /// Compact IDR format for charts/summary badges (integer-safe).
-  static String formatCompactIdr(int amount) {
+  static String formatCompactIdr(int amount, {bool isEnglish = false}) {
     final abs = amount.abs();
     final prefix = amount < 0 ? '-Rp ' : 'Rp ';
     if (abs >= 1000000000) {
       final value = abs / 1000000000;
-      return '$prefix${value.toStringAsFixed(value >= 10 ? 1 : 2)} M';
+      final suffix = isEnglish ? 'B' : 'M';
+      return '$prefix${value.toStringAsFixed(value >= 10 ? 1 : 2)} $suffix';
     }
     if (abs >= 1000000) {
       final value = abs / 1000000;
-      return '$prefix${value.toStringAsFixed(value >= 10 ? 1 : 2)} jt';
+      final suffix = isEnglish ? 'M' : 'jt';
+      return '$prefix${value.toStringAsFixed(value >= 10 ? 1 : 2)} $suffix';
     }
     if (abs >= 1000) {
       final value = abs / 1000;
-      return '$prefix${value.toStringAsFixed(0)} rb';
+      final suffix = isEnglish ? 'K' : 'rb';
+      return '$prefix${value.toStringAsFixed(0)} $suffix';
     }
     return '$prefix${_plainNumber.format(abs)}';
   }

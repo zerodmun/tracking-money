@@ -3,17 +3,16 @@ import 'package:intl/intl.dart';
 class AppDateUtils {
   AppDateUtils._();
 
-  static DateFormat get _fullDate => DateFormat('dd MMMM yyyy', 'id_ID');
-  static DateFormat get _shortDate => DateFormat('dd MMM yyyy', 'id_ID');
-  static DateFormat get _dayMonth => DateFormat('dd MMM', 'id_ID');
-  static DateFormat get _monthYear => DateFormat('MMMM yyyy', 'id_ID');
-  static DateFormat get _weekdayShort => DateFormat('EEE', 'id_ID');
-
-  static String formatFull(DateTime date) => _fullDate.format(date);
-  static String formatShort(DateTime date) => _shortDate.format(date);
-  static String formatDayMonth(DateTime date) => _dayMonth.format(date);
-  static String formatMonthYear(DateTime date) => _monthYear.format(date);
-  static String formatWeekdayShort(DateTime date) => _weekdayShort.format(date);
+  static String formatFull(DateTime date, {String locale = 'id_ID'}) =>
+      DateFormat('dd MMMM yyyy', locale).format(date);
+  static String formatShort(DateTime date, {String locale = 'id_ID'}) =>
+      DateFormat('dd MMM yyyy', locale).format(date);
+  static String formatDayMonth(DateTime date, {String locale = 'id_ID'}) =>
+      DateFormat('dd MMM', locale).format(date);
+  static String formatMonthYear(DateTime date, {String locale = 'id_ID'}) =>
+      DateFormat('MMMM yyyy', locale).format(date);
+  static String formatWeekdayShort(DateTime date, {String locale = 'id_ID'}) =>
+      DateFormat('EEE', locale).format(date);
 
   /// Start of local day: 00:00:00.000
   static DateTime startOfDay(DateTime date) =>

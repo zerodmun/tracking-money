@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_strings.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../../shared/widgets/lightweight_charts.dart';
+import '../../../shared/widgets/skeleton_widgets.dart';
 import '../../authentication/application/auth_controller.dart';
 import '../../synchronization/application/sync_controller.dart';
 import '../application/dashboard_controller.dart';
@@ -10,11 +12,11 @@ import '../application/dashboard_controller.dart';
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
-  String _formatDisplayName(String? email) {
-    final raw = (email?.split('@').first ?? 'Pengguna')
+  String _formatDisplayName(String? email, String fallback) {
+    final raw = (email?.split('@').first ?? fallback)
         .replaceAll(RegExp(r'[._-]+'), ' ')
         .trim();
-    if (raw.isEmpty) return 'Pengguna';
+    if (raw.isEmpty) return fallback;
     return raw
         .split(RegExp(r'\s+'))
         .map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1)}')
@@ -23,13 +25,17 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final dashCtrl = context.watch<DashboardController>();
     final syncCtrl = context.watch<SyncController>();
     final authCtrl = context.watch<AuthController>();
     final snapshot = dashCtrl.snapshot;
+    final filteredTotals = dashCtrl.filteredTotals;
     final cs = Theme.of(context).colorScheme;
 
-    final displayName = _formatDisplayName(authCtrl.email);
+    final displayName = _formatDisplayName(authCtrl.email, s.defaultUserName);
+    final showSkeleton = syncCtrl.showSyncSkeleton ||
+        (dashCtrl.isLoading && snapshot.monthlyTrend.isEmpty);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -37,204 +43,181 @@ class DashboardPage extends StatelessWidget {
         bottom: false,
         child: RefreshIndicator(
           onRefresh: () => dashCtrl.refresh(),
-          child: dashCtrl.isLoading && snapshot.monthlyTrend.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 110),
+            children: [
+              // Greeting Header
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.welcomeGreeting,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              if (showSkeleton)
+                const DashboardSkeleton()
+              else ...[
+                // 1. Main Balance Card (with Monthly / Yearly filter icon)
+                _BalanceHeroCard(
+                  balance: filteredTotals.balance,
+                  totalIncome: filteredTotals.totalIncome,
+                  totalExpense: filteredTotals.totalExpense,
+                  selectedFilter: dashCtrl.balanceFilter,
+                  onFilterChanged: dashCtrl.setBalanceFilter,
+                ),
+                const SizedBox(height: 14),
+
+                // 2. 2x2 Financial Overview Cards
+                Row(
                   children: [
-                    // Greeting Header (Selamat Datang, Nama berawal huruf kapital)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Selamat Datang,',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: cs.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          displayName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    if (syncCtrl.isSyncing) ...[
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            children: [
-                              const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                'Menyinkronkan data dari cloud...',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-
-                    // 1. Main Balance Card
-                    _BalanceHeroCard(
-                      balance: snapshot.totals.balance,
-                      totalIncome: snapshot.totals.totalIncome,
-                      totalExpense: snapshot.totals.totalExpense,
-                    ),
-                    const SizedBox(height: 14),
-
-                    // 2. 2x2 Financial Overview Cards (matching Settings card padding & spacing)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _OverviewStatCard(
-                            label: 'Hari Ini',
-                            amount: snapshot.todayExpense,
-                            icon: Icons.today_rounded,
-                            iconColor: const Color(0xFFEF4444),
-                            badgeBg: const Color(0xFFFEF2F2),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _OverviewStatCard(
-                            label: 'Minggu Ini',
-                            amount: snapshot.weekExpense,
-                            icon: Icons.date_range_rounded,
-                            iconColor: const Color(0xFF5B5CE6),
-                            badgeBg: const Color(0xFFEEF0FF),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _OverviewStatCard(
-                            label: 'Bulan Ini',
-                            amount: snapshot.monthExpense,
-                            icon: Icons.calendar_month_rounded,
-                            iconColor: const Color(0xFF0EA5E9),
-                            badgeBg: const Color(0xFFE0F2FE),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _OverviewStatCard(
-                            label: 'Tahun Ini',
-                            amount: snapshot.yearExpense,
-                            icon: Icons.event_note_rounded,
-                            iconColor: const Color(0xFF10B981),
-                            badgeBg: const Color(0xFFECFDF5),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // 3. Analytics Charts
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pemasukan vs Pengeluaran',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 14),
-                            IncomeVsExpenseChart(
-                              income: snapshot.totals.totalIncome,
-                              expense: snapshot.totals.totalExpense,
-                            ),
-                          ],
-                        ),
+                    Expanded(
+                      child: _OverviewStatCard(
+                        label: s.today,
+                        amount: snapshot.todayExpense,
+                        icon: Icons.today_rounded,
+                        iconColor: const Color(0xFFEF4444),
+                        badgeBg: const Color(0xFFFEF2F2),
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Pengeluaran per Kategori (Bulan Ini)',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 12),
-                            CategoryDonutChart(
-                              items: snapshot.monthlyExpenseBreakdown,
-                              totalAmount: snapshot.monthExpense,
-                              centerLabel: 'Bulan Ini',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tren Pengeluaran Harian (Senin - Minggu)',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 12),
-                            PeriodTrendBarChart(
-                              buckets: snapshot.dailyExpenseTrend,
-                              showIncomeAndExpense: false,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Tren Keuangan Bulanan (${DateTime.now().year})',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            const SizedBox(height: 12),
-                            PeriodTrendBarChart(
-                              buckets: snapshot.monthlyTrend,
-                              showIncomeAndExpense: true,
-                            ),
-                          ],
-                        ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _OverviewStatCard(
+                        label: s.thisWeek,
+                        amount: snapshot.weekExpense,
+                        icon: Icons.date_range_rounded,
+                        iconColor: const Color(0xFF5B5CE6),
+                        badgeBg: const Color(0xFFEEF0FF),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _OverviewStatCard(
+                        label: s.thisMonth,
+                        amount: snapshot.monthExpense,
+                        icon: Icons.calendar_month_rounded,
+                        iconColor: const Color(0xFF0EA5E9),
+                        badgeBg: const Color(0xFFE0F2FE),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _OverviewStatCard(
+                        label: s.thisYear,
+                        amount: snapshot.yearExpense,
+                        icon: Icons.event_note_rounded,
+                        iconColor: const Color(0xFF10B981),
+                        badgeBg: const Color(0xFFECFDF5),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // 3. Analytics Charts
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.incomeVsExpense,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 14),
+                        IncomeVsExpenseChart(
+                          income: filteredTotals.totalIncome,
+                          expense: filteredTotals.totalExpense,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.expenseByCategoryThisMonth,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        CategoryDonutChart(
+                          items: snapshot.monthlyExpenseBreakdown,
+                          totalAmount: snapshot.monthExpense,
+                          centerLabel: s.thisMonth,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.dailyExpenseTrendTitle,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        PeriodTrendBarChart(
+                          buckets: snapshot.dailyExpenseTrend,
+                          showIncomeAndExpense: false,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.monthlyFinancialTrendTitle(DateTime.now().year),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        PeriodTrendBarChart(
+                          buckets: snapshot.monthlyTrend,
+                          showIncomeAndExpense: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -245,24 +228,27 @@ class _BalanceHeroCard extends StatelessWidget {
   final int balance;
   final int totalIncome;
   final int totalExpense;
+  final BalanceFilterPeriod selectedFilter;
+  final ValueChanged<BalanceFilterPeriod> onFilterChanged;
 
   const _BalanceHeroCard({
     required this.balance,
     required this.totalIncome,
     required this.totalExpense,
+    required this.selectedFilter,
+    required this.onFilterChanged,
   });
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final brightness = Theme.of(context).brightness;
-    final heroBg = AppTheme.brandHero(brightness);
+    final isDark = brightness == Brightness.dark;
     final accent = AppTheme.brandAccent(brightness);
+
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: heroBg,
-        borderRadius: BorderRadius.circular(22),
-      ),
+      decoration: AppTheme.brandHeroDecoration(brightness, borderRadius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -270,24 +256,86 @@ class _BalanceHeroCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Total Saldo',
+                s.totalBalance,
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.78),
+                      color: Colors.white.withValues(alpha: 0.85),
                     ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(20),
+              PopupMenuButton<BalanceFilterPeriod>(
+                tooltip: s.filterBalanceTooltip,
+                initialValue: selectedFilter,
+                onSelected: onFilterChanged,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Text(
-                  'IDR',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
+                itemBuilder: (ctx) => [
+                  PopupMenuItem<BalanceFilterPeriod>(
+                    value: BalanceFilterPeriod.monthly,
+                    child: Row(
+                      children: [
+                        Icon(
+                          selectedFilter == BalanceFilterPeriod.monthly
+                              ? Icons.check_rounded
+                              : Icons.calendar_month_rounded,
+                          size: 18,
+                          color: selectedFilter == BalanceFilterPeriod.monthly
+                              ? accent
+                              : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          s.filterMonthly,
+                          style: TextStyle(
+                            fontWeight:
+                                selectedFilter == BalanceFilterPeriod.monthly
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<BalanceFilterPeriod>(
+                    value: BalanceFilterPeriod.yearly,
+                    child: Row(
+                      children: [
+                        Icon(
+                          selectedFilter == BalanceFilterPeriod.yearly
+                              ? Icons.check_rounded
+                              : Icons.event_note_rounded,
+                          size: 18,
+                          color: selectedFilter == BalanceFilterPeriod.yearly
+                              ? accent
+                              : Theme.of(ctx).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          s.filterYearly,
+                          style: TextStyle(
+                            fontWeight:
+                                selectedFilter == BalanceFilterPeriod.yearly
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? accent.withValues(alpha: 0.24)
+                        : Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(
+                    Icons.filter_list_rounded,
+                    size: 19,
+                    color: Colors.white,
+                  ),
                 ),
               ),
             ],
@@ -306,7 +354,7 @@ class _BalanceHeroCard extends StatelessWidget {
               Expanded(
                 child: _HeroMetric(
                   icon: Icons.arrow_downward_rounded,
-                  label: 'Total Pemasukan',
+                  label: s.totalIncome,
                   amount: CurrencyFormatter.formatIdr(totalIncome),
                   accent: const Color(0xFF4ADE80),
                 ),
@@ -315,7 +363,7 @@ class _BalanceHeroCard extends StatelessWidget {
               Expanded(
                 child: _HeroMetric(
                   icon: Icons.arrow_upward_rounded,
-                  label: 'Total Pengeluaran',
+                  label: s.totalExpense,
                   amount: CurrencyFormatter.formatIdr(totalExpense),
                   accent: const Color(0xFFF87171),
                 ),
@@ -343,10 +391,11 @@ class _HeroMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
+        color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.14),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -362,7 +411,7 @@ class _HeroMetric extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.78),
+                        color: Colors.white.withValues(alpha: 0.84),
                       ),
                 ),
               ),
@@ -401,6 +450,7 @@ class _OverviewStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
       child: Padding(
@@ -432,7 +482,10 @@ class _OverviewStatCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    CurrencyFormatter.formatCompactIdr(amount),
+                    CurrencyFormatter.formatCompactIdr(
+                      amount,
+                      isEnglish: s.isEnglish,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(

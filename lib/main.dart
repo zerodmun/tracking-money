@@ -74,22 +74,28 @@ Future<void> main() async {
     syncController.refreshStatus(),
   ]);
 
-  // Auto-sync in background when signed in & online (never blocks UI)
+  // Auto-sync in background when signed in & online (skeleton follows exact sync duration)
   Future<void> tryAutoSync() async {
     if (!authController.isSignedIn || !settingsController.settings.autoSync) {
       return;
     }
     final uid = authController.uid;
     if (uid == null) return;
-    final result = await syncController.syncNow(uid: uid);
-    if (result != null &&
-        (result.downloadedTransactions > 0 || result.downloadedCategories > 0)) {
-      await Future.wait([
-        categoryController.loadCategories(),
-        transactionController.loadInitial(),
-        dashboardController.refresh(),
-        reportController.loadReport(),
-      ]);
+    syncController.setRefreshingAfterSync(true);
+    try {
+      final result = await syncController.syncNow(uid: uid);
+      if (result != null &&
+          (result.downloadedTransactions > 0 ||
+              result.downloadedCategories > 0)) {
+        await Future.wait([
+          categoryController.loadCategories(),
+          transactionController.loadInitial(),
+          dashboardController.refresh(),
+          reportController.loadReport(),
+        ]);
+      }
+    } finally {
+      syncController.setRefreshingAfterSync(false);
     }
   }
 

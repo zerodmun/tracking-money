@@ -27,7 +27,8 @@ class SettingsPage extends StatelessWidget {
     final catCtrl = context.watch<CategoryController>();
     final txCtrl = context.watch<TransactionController>();
     final syncCtrl = context.watch<SyncController>();
-    final heroBg = AppTheme.brandHero(Theme.of(context).brightness);
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final email = authCtrl.email ?? s.accountStatusOffline;
     final rawName = (authCtrl.email?.split('@').first ?? AppConstants.appName)
         .replaceAll(RegExp(r'[._-]+'), ' ')
@@ -46,13 +47,11 @@ class SettingsPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
           children: [
-            // Reference-style Midnight Navy Profile Header Card
+            // Profile Header Card (Indigo gradient in light mode, slate in dark mode)
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: heroBg,
-                borderRadius: BorderRadius.circular(24),
-              ),
+              decoration:
+                  AppTheme.brandHeroDecoration(brightness, borderRadius: 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -63,9 +62,10 @@ class SettingsPage extends StatelessWidget {
                         height: 52,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppTheme.brandAccent(
-                            Theme.of(context).brightness,
-                          ).withValues(alpha: 0.30),
+                          color: isDark
+                              ? AppTheme.brandAccent(brightness)
+                                  .withValues(alpha: 0.30)
+                              : Colors.white.withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
@@ -126,7 +126,7 @@ class SettingsPage extends StatelessWidget {
                       const SizedBox(width: 10),
                       _ProfileStat(
                         value: '${syncCtrl.pendingCount}',
-                        label: 'Pending',
+                        label: s.pending,
                       ),
                     ],
                   ),
@@ -152,7 +152,10 @@ class SettingsPage extends StatelessWidget {
               icon: Icons.category_outlined,
               iconColor: const Color(0xFFF59E0B),
               title: s.navCategories,
-              subtitle: '${catCtrl.expenseCategories.length} pengeluaran • ${catCtrl.incomeCategories.length} pemasukan',
+              subtitle: s.categoriesSummary(
+                catCtrl.expenseCategories.length,
+                catCtrl.incomeCategories.length,
+              ),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CategoriesPage()),
               ),
@@ -204,11 +207,12 @@ class _ProfileStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: Colors.white.withValues(alpha: isDark ? 0.08 : 0.14),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -255,7 +259,18 @@ class _SettingsMenuCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Card(
+      color: isDark ? null : AppTheme.lightSettingsCardBg,
+      shape: isDark
+          ? null
+          : RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(
+                color: AppTheme.lightSettingsCardBorder,
+                width: 1,
+              ),
+            ),
       child: ListTile(
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -336,7 +351,7 @@ class AccountSettingsPage extends StatelessWidget {
                   subtitle: Text(
                     authCtrl.isSignedIn
                         ? '${s.pendingSyncLabel}: ${syncCtrl.pendingCount}'
-                            '${syncCtrl.lastSyncAt != null ? ' • ${s.lastSyncLabel}: ${AppDateUtils.formatShort(DateTime.fromMillisecondsSinceEpoch(syncCtrl.lastSyncAt!))}' : ''}'
+                            '${syncCtrl.lastSyncAt != null ? ' • ${s.lastSyncLabel}: ${AppDateUtils.formatShort(DateTime.fromMillisecondsSinceEpoch(syncCtrl.lastSyncAt!), locale: s.localeTag)}' : ''}'
                         : s.menuAccountSub,
                   ),
                   trailing: authCtrl.isSignedIn
@@ -438,7 +453,7 @@ class AccountSettingsPage extends StatelessWidget {
     final syncCtrl = context.read<SyncController>();
     final pending = syncCtrl.pendingCount;
     final message = pending > 0
-        ? '${s.signOutDialogBody}\n\nPerhatian: masih ada $pending transaksi yang belum tersinkron ke cloud. Sebaiknya tekan "Sinkronkan Sekarang" dulu sebelum keluar.'
+        ? '${s.signOutDialogBody}${s.signOutPendingWarning(pending)}'
         : s.signOutDialogBody;
 
     final confirmed = await showDialog<bool>(
@@ -528,6 +543,7 @@ class DataSettingsPage extends StatelessWidget {
   }
 
   Future<void> _exportAll(BuildContext context, String format) async {
+    final s = AppStrings.of(context);
     try {
       final res = await context.read<ReportController>().exportCurrentReport(
             format: format,
@@ -537,13 +553,13 @@ class DataSettingsPage extends StatelessWidget {
       if (!context.mounted) return;
       if (res != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Exported: $res')),
+          SnackBar(content: Text(s.exportSuccess(res))),
         );
       }
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
+        SnackBar(content: Text(s.exportFailed(e))),
       );
     }
   }

@@ -22,12 +22,14 @@ import 'package:tracking_money/features/settings/application/settings_controller
 import 'package:tracking_money/features/synchronization/application/sync_controller.dart';
 import 'package:tracking_money/features/transactions/application/transaction_controller.dart';
 import 'package:tracking_money/features/transactions/presentation/transaction_form_page.dart';
+import 'package:tracking_money/shared/widgets/skeleton_widgets.dart';
 import '../helpers/ffi_sqlite_driver.dart';
 
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await initializeDateFormatting('id_ID', null);
+    await initializeDateFormatting('en_US', null);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
       const MethodChannel('com.trackingmoney.app/theme'),
@@ -35,7 +37,15 @@ void main() {
     );
   });
 
-  Future<({Widget app, AppDatabase db, ImportController importCtrl, AuthController authCtrl})>
+  Future<({
+    Widget app,
+    AppDatabase db,
+    ImportController importCtrl,
+    AuthController authCtrl,
+    SettingsController settingsCtrl,
+    SyncController syncCtrl,
+    DashboardController dashCtrl,
+  })>
       buildTestHarness({bool signedIn = true}) async {
     final driver = FfiSqliteDriver();
     final db = AppDatabase(driver: driver, dbName: ':memory:');
@@ -97,7 +107,15 @@ void main() {
       child: const TrackingMoneyApp(),
     );
 
-    return (app: app, db: db, importCtrl: importCtrl, authCtrl: authCtrl);
+    return (
+      app: app,
+      db: db,
+      importCtrl: importCtrl,
+      authCtrl: authCtrl,
+      settingsCtrl: settingsCtrl,
+      syncCtrl: syncCtrl,
+      dashCtrl: dashCtrl,
+    );
   }
 
   testWidgets('Auth Gate blocks unauthenticated users until signed in',
@@ -134,9 +152,11 @@ void main() {
     expect(find.text('Selamat Datang,'), findsOneWidget);
     expect(find.text('User'), findsOneWidget);
     expect(find.text('Total Saldo'), findsOneWidget);
+    expect(find.text('IDR'), findsNothing);
+    expect(find.byIcon(Icons.filter_list_rounded), findsOneWidget);
     expect(find.text('Aksi Cepat'), findsNothing);
     expect(find.text('Transaksi Terbaru'), findsNothing);
-    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Transaksi'), findsOneWidget);
     expect(find.text('Laporan'), findsOneWidget);
     expect(find.text('Pengaturan'), findsOneWidget);
@@ -226,5 +246,93 @@ void main() {
     expect(find.text('Ringkasan Validasi'), findsOneWidget);
     expect(find.text('Impor 1 Transaksi Valid'), findsOneWidget);
     expect(find.text('Baris Ditolak (1)'), findsOneWidget);
+  });
+
+  testWidgets('Sync skeleton follows cloud sync state and Balance filter has 2 options',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2200);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final harness = await buildTestHarness();
+    addTearDown(() => harness.db.close());
+
+    await tester.pumpWidget(harness.app);
+    await tester.pumpAndSettle();
+
+    // Simulate active cloud sync -> skeleton shown, no old loading banner
+    harness.syncCtrl.setRefreshingAfterSync(true);
+    await tester.pump();
+    expect(find.byType(DashboardSkeleton), findsOneWidget);
+    expect(find.text('Menyinkronkan data dari cloud...'), findsNothing);
+    expect(find.text('Total Saldo'), findsNothing);
+
+    // Sync finishes -> skeleton immediately replaced by data
+    harness.syncCtrl.setRefreshingAfterSync(false);
+    await tester.pumpAndSettle();
+    expect(find.byType(DashboardSkeleton), findsNothing);
+    expect(find.text('Total Saldo'), findsOneWidget);
+
+    // Tap filter icon on Balance card -> shows exactly 2 options (Per Bulan & Per Tahun)
+    await tester.tap(find.byIcon(Icons.filter_list_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Per Bulan'), findsOneWidget);
+    expect(find.text('Per Tahun'), findsOneWidget);
+
+    await tester.tap(find.text('Per Tahun'));
+    await tester.pumpAndSettle();
+    expect(harness.dashCtrl.balanceFilter, BalanceFilterPeriod.yearly);
+  });
+
+  testWidgets('Switching language between English and Indonesian updates UI consistently',
+      (tester) async {
+    tester.view.physicalSize = const Size(1080, 2200);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final harness = await buildTestHarness();
+    addTearDown(() => harness.db.close());
+
+    await tester.pumpWidget(harness.app);
+    await tester.pumpAndSettle();
+
+    // Switch to English
+    await harness.settingsCtrl.setLanguage('en');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome,'), findsOneWidget);
+    expect(find.text('Total Balance'), findsOneWidget);
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Transactions'), findsOneWidget);
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Total Saldo'), findsNothing);
+    expect(find.text('Beranda'), findsNothing);
+
+    // Check balance filter options in English
+    await tester.tap(find.byIcon(Icons.filter_list_rounded));
+    await tester.pumpAndSettle();
+    expect(find.text('Monthly'), findsOneWidget);
+    expect(find.text('Yearly'), findsOneWidget);
+    await tester.tap(find.text('Monthly'));
+    await tester.pumpAndSettle();
+
+    // Check Settings tab in English
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+
+    // Switch back to Indonesian
+    await harness.settingsCtrl.setLanguage('id');
+    await tester.pumpAndSettle();
+    expect(find.text('Tertunda'), findsOneWidget);
+    expect(find.text('Akun'), findsOneWidget);
+    expect(find.text('Tampilan'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
   });
 }
